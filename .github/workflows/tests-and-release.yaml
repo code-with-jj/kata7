@@ -1,0 +1,53 @@
+name: Tests y release
+
+on:
+  push:
+    branches: ['main']
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      # Descarga el repositorio y Java 25.
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '25'
+      # Ejecuta los tests.
+      - name: Tests
+        run: mvn test
+      # Genera los JAR sin repetir los tests.
+      - name: Package
+        run: mvn package -DskipTests
+      # Guarda los JAR.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: distribution
+          path: applications/*/target/fibonacci-*.jar
+          if-no-files-found: error
+
+  release:
+    # Publica solo al subir un tag nuevo.
+    if: startsWith(github.ref, 'refs/tags/') && github.event.created == true
+    # Espera a que pasen los tests.
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      # Descarga los JAR.
+      - uses: actions/download-artifact@v4
+        with:
+          name: distribution
+          path: applications
+      - name: Publicar release
+        run: gh release create "$VERSION" applications/*/target/fibonacci-*.jar --verify-tag --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ github.ref_name }}
