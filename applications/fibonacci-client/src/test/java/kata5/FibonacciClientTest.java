@@ -22,7 +22,6 @@ class FibonacciClientTest {
     @ValueSource(ints = {1, 10, 47})
     void buildsFibonacciGetRequestWithTimeout(int terms) {
         var request = FibonacciClient.request(terms);
-        assertTrue(false);
         assertEquals(URI.create("http://localhost:8080/api/v1/fibonacci/?n=" + terms), request.uri());
         assertEquals("GET", request.method());
         assertEquals(Duration.ofSeconds(5), request.timeout().orElseThrow());
